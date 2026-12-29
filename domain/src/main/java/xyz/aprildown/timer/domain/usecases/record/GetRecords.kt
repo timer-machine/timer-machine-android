@@ -20,7 +20,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import javax.inject.Inject
-import kotlin.math.absoluteValue
 
 @Reusable
 class GetRecords @Inject constructor(
@@ -196,19 +195,17 @@ class GetRecords @Inject constructor(
         val globalEndTime = TimeUtils.getDayEnd(params.endTime)
 
         val mode: Int
-        val step: Long
         val endCalculator: (Long) -> Long
-        if ((globalEndTime - globalStartTime).absoluteValue < DateUtils.DAY_IN_MILLIS) {
+        if (globalStartTime == TimeUtils.getDayStart(params.endTime)) {
             mode = TimelineResult.MODE_ONE_DAY
-            step = DateUtils.HOUR_IN_MILLIS
-            endCalculator = { TimeUtils.getHourEnd(it) }
+            endCalculator = { it + DateUtils.HOUR_IN_MILLIS - 1 }
         } else {
             mode = TimelineResult.MODE_DAYS
-            step = DateUtils.DAY_IN_MILLIS
             endCalculator = { TimeUtils.getDayEnd(it) }
         }
-        for (dayTime in globalStartTime..globalEndTime step step) {
-            val dayEnd = endCalculator.invoke(dayTime)
+        var dayTime = globalStartTime
+        while (dayTime <= globalEndTime) {
+            val dayEnd = endCalculator(dayTime).coerceAtMost(globalEndTime)
             val stamps = repository.getRaw(
                 timerIds = params.timerIds,
                 startTime = dayTime,
@@ -221,6 +218,7 @@ class GetRecords @Inject constructor(
                 duration = time,
                 count = stamps.size
             )
+            dayTime = dayEnd + 1
         }
 
         return TimelineResult(mode = mode, events = result)
