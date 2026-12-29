@@ -47,4 +47,23 @@ class RecordTimelineTest {
         verify(repository).getRaw(timerIds, sunday, monday - 1)
         verify(repository).getRaw(timerIds, monday, tuesday - 1)
     }
+
+    @Test
+    fun `a single long day has separate entries for both occurrences of one AM`() = runTest {
+        val records = GetRecords(StandardTestDispatcher(testScheduler), repository)
+        whenever(repository.getRaw(any(), any(), any())).thenReturn(emptyList())
+        val midnight = millis("2024-11-03T04:00:00Z")
+        val firstOne = millis("2024-11-03T05:00:00Z")
+        val secondOne = millis("2024-11-03T06:00:00Z")
+        val two = millis("2024-11-03T07:00:00Z")
+
+        val result = records.produceTimelineResult(GetRecords.Params(timerIds, midnight, midnight))
+
+        assertEquals(GetRecords.TimelineResult.MODE_ONE_DAY, result.mode)
+        assertEquals(25, result.events.size)
+        assertEquals(firstOne, result.events[1].timePoint)
+        assertEquals(secondOne, result.events[2].timePoint)
+        verify(repository).getRaw(timerIds, firstOne, secondOne - 1)
+        verify(repository).getRaw(timerIds, secondOne, two - 1)
+    }
 }

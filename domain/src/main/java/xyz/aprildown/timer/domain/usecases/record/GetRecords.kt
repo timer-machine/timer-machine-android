@@ -20,7 +20,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import javax.inject.Inject
-import kotlin.math.absoluteValue
 
 @Reusable
 class GetRecords @Inject constructor(
@@ -197,9 +196,9 @@ class GetRecords @Inject constructor(
 
         val mode: Int
         val endCalculator: (Long) -> Long
-        if ((globalEndTime - globalStartTime).absoluteValue < DateUtils.DAY_IN_MILLIS) {
+        if (globalStartTime == TimeUtils.getDayStart(params.endTime)) {
             mode = TimelineResult.MODE_ONE_DAY
-            endCalculator = { TimeUtils.getHourEnd(it) }
+            endCalculator = { it + DateUtils.HOUR_IN_MILLIS - 1 }
         } else {
             mode = TimelineResult.MODE_DAYS
             endCalculator = { TimeUtils.getDayEnd(it) }
